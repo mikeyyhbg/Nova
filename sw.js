@@ -1,6 +1,6 @@
 // NOVA offline-stöd. Hämtar alltid senaste versionen när du har internet,
 // och använder sparad kopia när du är offline. Rör aldrig din data.
-const C = 'nova-v1';
+const C = 'nova-v2';
 const FILES = ['./', './index.html', './nova.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });

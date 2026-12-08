@@ -36,12 +36,15 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:right;white-s
 th{color:var(--mu);font-weight:500}.pos{color:var(--ok)}.neg{color:var(--bad)}.ag0,#nav small.ag0{color:var(--ok)}.ag1,#nav small.ag1{color:#d97706}.ag2,#nav small.ag2{color:var(--bad)}
 td button{background:none;border:0;color:var(--mu);cursor:pointer}
 textarea{width:100%;height:160px;font-family:monospace;font-size:12px}
+#mnav{display:none}
 @media (max-width:700px){
 #app{padding:8px;gap:8px}
-#nav{flex:1 1 100%;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;z-index:40;background:var(--bg);padding:6px 0;margin:-8px 0 0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-#nav::-webkit-scrollbar{display:none}
-#nav button{flex:0 0 auto;white-space:nowrap;padding:8px 11px}
-#nav #ss{flex:0 0 auto;white-space:nowrap;padding:8px 4px!important}
+#mnav{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:41;flex:1 1 100%;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer}
+#mnav .ic{font-size:20px;line-height:1}#mnav .ch{margin-left:auto;color:var(--mu);transition:transform .15s}
+body.navo #mnav .ch{transform:rotate(180deg)}
+#nav{display:none;flex:1 1 100%;margin-top:-2px}
+body.navo #nav{display:flex}
+#nav button{padding:11px 12px}
 #main{flex:1 1 100%}
 input,select,textarea{font-size:16px}
 .row button,button.p{padding:10px 14px}
@@ -50,7 +53,7 @@ input,select,textarea{font-size:16px}
 }
 .fb{display:inline-block;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:8px 12px;cursor:pointer}
 </style></head>
-<body><div id="app"><div id="nav"></div><div id="main"></div></div><div id="ai"></div>
+<body><div id="app"><button id="mnav" onclick="document.body.classList.toggle('navo')"><span class="ic">☰</span><span id="mnavt">Meny</span><span class="ch">▾</span></button><div id="nav"></div><div id="main"></div></div><div id="ai"></div>
 <script>
 const K='spt1';let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
@@ -567,6 +570,8 @@ hashGo();window.addEventListener('hashchange',hashGo);
 window.addEventListener('storage',e=>{if(e.key===K&&e.newValue){try{const n=JSON.parse(e.newValue);if(n&&n.batches){S=n;draw()}}catch(x){}}});
 /* Mobil: importera backup-fil och visa vald flik i menyn */
 function impFile(i){const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#bx').value=r.result;imp()};r.readAsText(f)}
-(function(){const d0=draw;draw=function(){d0.apply(this,arguments);try{const b=document.querySelector('#nav .on');if(b&&innerWidth<=700)b.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}})();
+(function(){const d0=draw;let lastV=null;draw=function(){d0.apply(this,arguments);try{const b=document.querySelector('#nav .on'),t=document.getElementById('mnavt');if(t)t.textContent=b?b.childNodes[0].textContent.trim():'Meny';if(V!==lastV){document.body.classList.remove('navo');if(lastV!==null&&innerWidth<=700)scrollTo(0,0);lastV=V}}catch(e){}}})();
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#nav button'))document.body.classList.remove('navo')});
+draw();
 </script><script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body></html>
