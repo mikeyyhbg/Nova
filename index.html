@@ -36,6 +36,11 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:right;white-s
 th{color:var(--mu);font-weight:500}.pos{color:var(--ok)}.neg{color:var(--bad)}.ag0,#nav small.ag0{color:var(--ok)}.ag1,#nav small.ag1{color:#d97706}.ag2,#nav small.ag2{color:var(--bad)}
 td button{background:none;border:0;color:var(--mu);cursor:pointer}
 textarea{width:100%;height:160px;font-family:monospace;font-size:12px}
+.pg{margin:14px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pg b{font-size:16px}.pg span{color:var(--mu);font-size:12px}
+.pc{display:block;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:11px 12px;margin:6px 0;cursor:pointer;font:inherit}
+.pc .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}.pc .m{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mu);margin-top:4px}
+.pc .bar{height:4px;background:var(--ln);border-radius:2px;margin-top:8px;overflow:hidden}.pc .bar i{display:block;height:100%;background:var(--ac)}
+.pc.done{opacity:.75}.bk{background:none;border:0;color:var(--ac);font:inherit;padding:2px 0 8px;cursor:pointer}
 #mnav{display:none}
 @media (max-width:700px){
 #app{padding:8px;gap:8px}
@@ -87,7 +92,7 @@ function draw(){syncClosed();
 $('#nav').innerHTML=`<button class="${V=='rep'?'on':''}" onclick="go('rep')">📊 Rapport</button><button class="${V=='ov'?'on':''}" onclick="go('ov')">📈 Översikt</button><button class="${V=='lag'?'on':''}" onclick="go('lag')">🏬 Lager</button><button class="${V=='old'?'on':''}" onclick="go('old')">🗃️ Gammalt lager</button>`+
 S.batches.map(b=>`<button class="${V==b.id?'on':''}" onclick="go('${b.id}')">${b.closed?'✅':'📦'} ${esc(b.name)}<small class="${ag(b)}">${b.date}</small></button>`).join('')+
 `<button class="${V=='mon'?'on':''}" onclick="go('mon')">💰 Pengar</button><button class="${V=='cus'?'on':''}" onclick="go('cus')">👥 Kunder</button><button class="${V=='debt'?'on':''}" onclick="go('debt')">💳 Skulder</button><button class="${V=='priv'?'on':''}" onclick="go('priv')">🤝 Privata skulder</button><button class="${V=='inv'?'on':''}" onclick="go('inv')">💼 Investeringar</button><button class="${V=='gen'?'on':''}" onclick="go('gen')">🧾 Allmänna kostnader</button><button class="${V=='new'?'on':''}" onclick="go('new')">＋ Ny omgång</button><button class="${V=='trash'?'on':''}" onclick="go('trash')">🗑️ Papperskorg</button><button class="${V=='bak'?'on':''}" onclick="go('bak')">💾 Säkerhetskopia</button><div id="ss" class="mu" style="font-size:12px;padding:6px 2px"></div>`;
-$('#main').innerHTML=V=='rep'?rep():V=='new'?nw():V=='bak'?bak():V=='gen'?gen():V=='cus'?cus():V=='mon'?mon():V=='ov'?ov():V=='lag'?lag():V=='trash'?trash():V=='inv'?invv():V=='old'?oldv():V=='debt'?debts():V=='priv'?priv():bv(B(V));
+$('#main').innerHTML=V=='rep'?rep():V=='new'?nw():V=='bak'?bak():V=='gen'?gen():V=='cus'?cus():V=='mon'?mon():V=='ov'?ov():V=='lag'?lag():V=='trash'?trash():V=='inv'?invv():V=='old'?oldv():V=='debt'?debts():V=='priv'?priv():V=='prod'?prodv():bv(B(V));
 Object.keys(D).forEach(key=>{if(key.startsWith(V+'|')){const el=document.getElementById(key.slice(V.length+1));if(el)el.value=D[key]}});
 stamp();
 }
@@ -563,7 +568,7 @@ function trash(){const T=trGet();const m=TRM;TRM='';
 let TRC=0,TRF=null;function confirmFull(i){if(TRF===i){TRF=null;return true}TRF=i;TRM='Tryck "Allt som det var" en gång till för att bekräfta. Ändringar efter raderingen försvinner.';draw();return false}
 
 /* NOVA-länk: öppna en sida via adressens #, t.ex. index.html#debt. Ändrar inget utseende. */
-function hashGo(){const h=(location.hash||'').slice(1);if(['rep','ov','lag','old','inv','mon','cus','debt','priv','gen','new','bak','trash'].includes(h)){go(h);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+function hashGo(){const h=(location.hash||'').slice(1);if(['rep','ov','lag','old','inv','mon','cus','debt','priv','gen','new','bak','trash','prod'].includes(h)){go(h);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 hashGo();window.addEventListener('hashchange',hashGo);
 window.addEventListener('storage',e=>{if(e.key===K&&e.newValue){try{const n=JSON.parse(e.newValue);if(n&&n.batches){S=n;draw()}}catch(x){}}});
 /* Mobil: importera backup-fil och visa vald flik i menyn */
@@ -571,6 +576,33 @@ function impFile(i){const f=i.files&&i.files[0];if(!f)return;const r=new FileRea
 (function(){const d0=draw;let lastV=null;draw=function(){d0.apply(this,arguments);try{const b=document.querySelector('#nav .on'),t=document.getElementById('mnavt');if(t)t.textContent=b?b.childNodes[0].textContent.trim():'Meny';if(V!==lastV){document.body.classList.remove('navo');if(lastV!==null&&innerWidth<=700)scrollTo(0,0);lastV=V}}catch(e){}}})();
 syncClosed=function(){let ch=0;S.batches.forEach(b=>{if(b.closed){b.closed=null;ch=1}});if((S.archive||[]).length){S.archive=[];ch=1}if(ch)save()};
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#nav button'))document.body.classList.remove('navo')});
+draw();
+
+/* Produkter: en sida i stället för alla omgångar i menyn */
+let PQ='';
+function prodv(){const q=PQ.trim().toLowerCase(),G={};
+S.batches.forEach(b=>{if(q&&!(b.name+' '+cat(b)).toLowerCase().includes(q))return;(G[cat(b)]=G[cat(b)]||[]).push(b)});
+const done=b=>{const x=st(b);return x.rem<=1e-9};
+const names=Object.keys(G).sort((a,b)=>{const la=G[a].some(x=>!done(x)),lb=G[b].some(x=>!done(x));return la!==lb?(la?-1:1):a.localeCompare(b,'sv')});
+const card=b=>{const x=st(b),pct=b.qty?Math.min(100,Math.round((x.sold+x.lost)/b.qty*100)):0,d=done(b);
+return `<button class="pc${d?' done':''}" onclick="go('${b.id}')"><div class="t"><span>📦 ${esc(b.name)}</span><span class="${ag(b)}" style="font-weight:500">${b.date}</span></div>
+<div class="m"><span>${d?'✓ Slutsåld':'Kvar: '+qn(x.rem)+' st'}</span><span>Sålda ${qn(x.sold)}/${qn(b.qty)}</span><span class="${cl(x.profit)}">Vinst ${kr(x.profit)}</span>${x.recv>0.5?`<span class="neg">Skyldig ${kr(x.recv)}</span>`:''}</div>
+<div class="bar"><i style="width:${pct}%"></i></div></button>`};
+const body=names.map(n=>{const L=G[n].slice().sort((a,b)=>done(a)!==done(b)?(done(a)?1:-1):(b.date||'').localeCompare(a.date||''));
+const act=L.filter(b=>!done(b)).length;
+return `<div class="pg"><b>${esc(n)}</b><span>${L.length} omgång${L.length==1?'':'ar'}${act?' · '+act+' pågår':''}</span></div>`+L.map(card).join('')}).join('');
+return `<h2>Produkter</h2><div class="mu">Alla omgångar, sorterade per produkt. Tryck på en omgång för att öppna den.</div>
+<div class="row"><input id="pq" placeholder="Sök omgång eller produkt" value="${esc(PQ)}" oninput="PQ=this.value;const c=this.selectionStart;draw();const e=$('#pq');if(e){e.focus();e.setSelectionRange(c,c)}"><button class="p" onclick="go('new')">＋ Ny omgång</button></div>
+${body||'<div class="mu" style="margin-top:12px">'+(q?'Inget matchar sökningen.':'Inga omgångar än.')+'</div>'}`}
+(function(){const d1=draw;draw=function(){d1.apply(this,arguments);try{
+const nav=$('#nav');if(!nav)return;let anchor=null;
+[...nav.querySelectorAll('button')].forEach(btn=>{const m=(btn.getAttribute('onclick')||'').match(/^go\('([^']+)'\)$/);if(!m)return;if(m[1]==='old')anchor=btn;if(B(m[1]))btn.remove()});
+const pb=document.createElement('button');pb.className=(V==='prod'||B(V))?'on':'';pb.setAttribute('onclick',"go('prod')");pb.textContent='📦 Produkter';
+const n=S.batches.filter(b=>st(b).rem>1e-9).length;if(n){const sm=document.createElement('small');sm.textContent=n+' pågående';pb.appendChild(sm)}
+if(anchor)anchor.after(pb);else nav.prepend(pb);
+const t=document.getElementById('mnavt');if(t){const b=B(V);t.textContent=b?'📦 '+b.name:V==='prod'?'📦 Produkter':t.textContent}
+const b=B(V);if(b){const m=$('#main');if(m&&!m.querySelector('.bk')){const k2=document.createElement('button');k2.className='bk';k2.textContent='‹ Alla produkter';k2.onclick=()=>go('prod');m.prepend(k2)}}
+}catch(e){}}})();
 draw();
 </script><script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body></html>
