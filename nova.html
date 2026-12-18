@@ -210,13 +210,13 @@ function render(S){
  $('arcs').innerHTML=arcs;
  $('legend').innerHTML=[['Bank',bank,'#2ee6ff'],['Fordringar',recv,'#ff4d6d'],['Privata skulder',priv,'#b48cff'],['Lager',stock+ov,'#ffb547'],['Investeringar',ivl,'#35f0a0']].filter(x=>x[1]>0).map(([n,v,c])=>`<span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};box-shadow:0 0 6px ${c};margin-right:6px"></i>${n} <span class="dim">${kr(v)}</span></span>`).join('');
  // month & today
- const DD=SELD||T;let mrev=0,mpro=0,mcnt=0,trev=0,tpro=0,tpay=0,tcogs=0,tcost=0;const EV=[],DL2=[];
- B.forEach(b=>{(b.sales||[]).forEach(x=>{const d=x.d||b.date,r=x.q*x.p,pr=x.q*(x.p-b.cost);
+ const DD=SELD||T;let mrev=0,mpro=0,mcnt=0,trev=0,tpro=0,tpay=0,tcogs=0,tcost=0,tsh=0;const myF=b=>1-Math.min(100,Math.max(0,(b&&b.sh&&+b.sh.p)||0))/100;const EV=[],DL2=[];
+ B.forEach(b=>{const mf=myF(b);(b.sales||[]).forEach(x=>{const d=x.d||b.date,r=x.q*x.p,prF=x.q*(x.p-b.cost),pr=prF*mf;if(d===DD)tsh+=prF-pr;
    if(d.startsWith(M)){mrev+=r;mpro+=pr;mcnt++}if(d===DD){trev+=r;tpro+=pr;tcogs+=x.q*b.cost;DL2.push({k:'s',t:`${qn(x.q)} st ${esc(b.name)}${x.c?' · '+esc(x.c):''}`,a:r,pr})}
    EV.push({d,t:`Sålde ${qn(x.q)} st ${esc(b.name)}${x.c?' till '+esc(x.c):''}`,a:r,c:''});
    (x.pays||[]).forEach(y=>{if(y.d===DD){tpay+=y.a;DL2.push({k:'p',t:`${esc(x.c||'Kund')} · ${esc(b.name)}`,a:y.a})}EV.push({d:y.d,t:`${esc(x.c||'Kund')} betalade`,a:y.a,c:'pos'})});
    if(!(x.pays||[]).length&&x.paid>0&&d===DD){tpay+=x.paid;DL2.push({k:'p',t:`${esc(x.c||'Kund')} · betalt vid köp`,a:x.paid})}});
-  (b.costs||[]).forEach(x=>{const d=x.d||b.date;if(d.startsWith(M)){mpro-=x.a}if(d===DD){tpro-=x.a;tcost+=x.a;DL2.push({k:'c',t:esc(x.t)+' · '+esc(b.name),a:x.a})}EV.push({d,t:esc(x.t)+' · '+esc(b.name),a:-x.a,c:'neg'})})});
+  (b.costs||[]).forEach(x=>{const d=x.d||b.date;if(d.startsWith(M)){mpro-=x.a*mf}if(d===DD){tpro-=x.a*mf;tcost+=x.a;tsh-=x.a*(1-mf);DL2.push({k:'c',t:esc(x.t)+' · '+esc(b.name),a:x.a})}EV.push({d,t:esc(x.t)+' · '+esc(b.name),a:-x.a,c:'neg'})})});
  (S.gen||[]).forEach(x=>{if((x.d||'').startsWith(M))mpro-=x.a;EV.push({d:x.d,t:esc(x.t),a:-x.a,c:'neg'})});
  $('mlbl').textContent='OMSÄTTNING '+M;$('mrev').textContent=kr(mrev);$('mpro').textContent=kr(mpro);$('mpro').className='big mono '+(mpro<0?'neg':'pos');$('mcnt').textContent=mcnt;
  (S.priv||[]).forEach(o=>(o.pays||[]).forEach(y=>{if(y.d===DD){tpay+=y.a;DL2.push({k:'p',t:esc(o.who||'')+' · privat skuld',a:y.a})}}));
@@ -226,7 +226,7 @@ function render(S){
   const di=$('dsel');if(document.activeElement!==di)di.value=DD;
   const sec=(h,k,f)=>{const L=DL2.filter(e=>e.k===k);return L.length?`<div class="lbl" style="margin:10px 0 2px">${h}</div>`+L.map(f).join(''):''};
   const ln=(t,a,c,sub)=>`<div class="ev" style="grid-template-columns:1fr auto"><span>${t}${sub?'<br><span class="dim" style="font-size:11px">'+sub+'</span>':''}</span><span class="mono ${c}">${a}</span></div>`;
-  $('dlist').innerHTML=(DL2.length?`<div class="mono dim" style="font-size:11px;line-height:1.6;padding:6px 8px;border:1px dashed var(--ln);margin-top:6px">VINST = ${kr(trev)} sålt − ${kr(tcogs)} inköpspris${tcost?' − '+kr(tcost)+' kostnader':''} = <span class="${tpro<0?'neg':'pos'}">${kr(tpro)}</span><br>INBETALT räknas inte in i vinsten</div>`:'')
+  $('dlist').innerHTML=(DL2.length?`<div class="mono dim" style="font-size:11px;line-height:1.6;padding:6px 8px;border:1px dashed var(--ln);margin-top:6px">VINST = ${kr(trev)} sålt − ${kr(tcogs)} inköpspris${tcost?' − '+kr(tcost)+' kostnader':''}${Math.abs(tsh)>0.004?' − '+kr(tsh)+' till partner':''} = <span class="${tpro<0?'neg':'pos'}">${kr(tpro)}</span><br>INBETALT räknas inte in i vinsten</div>`:'')
    +sec('FÖRSÄLJNING · BELOPP OCH VINST','s',e=>ln(e.t,kr(e.a),'',`vinst <span class="${e.pr<0?'neg':'pos'}">${e.pr<0?'−':'+'}${kr(Math.abs(e.pr))}</span>`))
    +sec('INBETALT','p',e=>ln(e.t,'+'+kr(e.a),'pos'))
    +sec('KOSTNADER','c',e=>ln(e.t,'−'+kr(e.a),'neg'))
