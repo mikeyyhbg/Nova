@@ -243,13 +243,13 @@ const g={};S.batches.filter(inRep).forEach(b=>{const seen={},G=m=>{const o=g[m]|
 return `<h3 style="margin:16px 0 4px">Månad för månad</h3><div class="tw"><table><tr><th>Månad</th><th>Omgångar</th><th>Omsättning</th><th>Vinst</th><th>ROI</th></tr>${Object.keys(g).sort().reverse().map(m=>`<tr><td>${m}</td><td>${g[m].n}</td><td>${kr(g[m].rev)}</td><td class="${cl(g[m].profit)}">${kr(g[m].profit)}</td><td>${g[m].base?pc(g[m].profit/g[m].base):'–'}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">Inget sparat än</td></tr>'}</table></div>`}
 const cat=b=>{let c=(b.cat||b.name).trim();if(!b.cat)c=c.replace(/^\d+\s+/,'').replace(/\s+\d+$/,'');c=c.trim()||b.name;return c.charAt(0).toUpperCase()+c.slice(1).toLowerCase()};
 function rec(b){const s=st(b),a=b.closed&&(S.archive||[]).find(x=>x.id==b.id);const r=a||{rev:s.rev,cogs:s.cogs,costs:s.cost,profit:s.profit,sold:s.sold,days:bDays(b)};
-return{b,cat:cat(b),sold:r.sold,rev:r.rev,base:r.cogs+r.costs,profit:r.profit,recv:s.recv,closed:!!b.closed,days:r.days}}
+const mf=myF(b);return{b,cat:cat(b),sold:r.sold,rev:r.rev,base:(r.cogs+r.costs)*mf,profit:r.profit*mf,recv:s.recv,closed:!!b.closed,days:r.days}}
 let OVP='all';
 const bDays=b=>{const q=b.sales.reduce((a,x)=>a+x.q,0)+lostQ(b);if(q<b.qty-1e-9)return null;const ls=lastSale(b);return ls?Math.max(0,Math.round((new Date(ls)-new Date(b.date))/864e5)):null};
 function recP(b,pf){if(OVP==='all')return rec(b);const sd=x=>x.d||b.date,SL=b.sales.filter(x=>pf(sd(x))),CS=b.costs.filter(x=>pf(sd(x)));
 if(!SL.length&&!CS.length&&!pf(b.date))return null;let sold=0,rev=0,paid=0;SL.forEach(x=>{sold+=x.q;rev+=x.q*x.p;paid+=x.paid});sold=Math.round(sold*1e6)/1e6;
 const cogs=sold*b.cost,cost=CS.reduce((a,x)=>a+x.a,0),a=b.closed&&(S.archive||[]).find(x=>x.id==b.id);
-return{b,cat:cat(b),sold,rev,base:cogs+cost,profit:rev-cogs-cost,recv:rev-paid,closed:!!b.closed,days:bDays(b)}}
+const mf=myF(b);return{b,cat:cat(b),sold,rev,base:(cogs+cost)*mf,profit:(rev-cogs-cost)*mf,recv:rev-paid,closed:!!b.closed,days:bDays(b)}}
 function ovP(){const t=today(),y=t.slice(0,4),m=t.slice(0,7),d0=new Date(+y,+t.slice(5,7)-3,1),f3=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0');
 return OVP==='m'?d=>d.startsWith(m):OVP==='3m'?d=>d.slice(0,7)>=f3&&d.slice(0,7)<=m:OVP==='y'?d=>d.startsWith(y):()=>true}
 function ovCash(){const bank=(S.bank||[]).reduce((a,x)=>a+x.a,0);let recv=0,stock=0;S.batches.forEach(b=>{const s=st(b);recv+=Math.max(0,s.recv);stock+=Math.max(0,s.rem)*b.cost});
