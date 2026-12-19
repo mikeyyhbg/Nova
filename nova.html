@@ -129,7 +129,7 @@ body.app #appv{position:static;flex:1 1 auto;min-height:0}
 <main>
  <section class="col">
   <div class="pn"><h3>01 · PENGAR <span id="bkn"></span></h3><span class="go" onclick="openApp('mon')">ÖPPNA ›</span><div class="lbl">PÅ BANKEN</div><div class="big mono" id="bank">–</div><div id="banks" style="margin-top:8px"></div></div>
-  <div class="pn"><h3>02 · KUNDFORDRINGAR <span id="rcn"></span></h3><span class="go" onclick="openApp('debt')">SKULDER ›</span><div class="lbl clk" onclick="mdOpen({t:'all'})">KUNDER ÄR SKYLDIGA ›</div><div class="big mono neg clk" id="recv" onclick="mdOpen({t:'all'})">–</div><div id="debtors" style="margin-top:8px"></div><div id="privbox"></div></div>
+  <div class="pn"><h3>02 · KUNDFORDRINGAR <span id="rcn"></span></h3><span class="go" onclick="openApp('debt')">SKULDER ›</span><div class="lbl clk" onclick="mdOpen({t:'all'})">KUNDER ÄR SKYLDIGA ›</div><div class="big mono neg clk" id="recv" onclick="mdOpen({t:'all'})">–</div><div class="go" style="position:static;float:none;display:block;width:max-content;margin:8px 0 6px;border:1px solid var(--c2);padding:3px 10px" onclick="mdOpen({t:'all'})">VISA KUNDER ›</div><div id="debtors" style="margin-top:8px"></div><div id="privbox"></div></div>
   <div class="pn scroll"><h3>03 · LAGER <span id="lgn"></span></h3><span class="go" onclick="openApp('lag')">ÖPPNA ›</span><div class="lbl">LAGERVÄRDE (INKÖPSPRIS)</div><div class="big mono" id="stock">–</div><div id="stocks" style="margin-top:8px"></div></div>
  </section>
  <section class="col center">
@@ -149,7 +149,7 @@ body.app #appv{position:static;flex:1 1 auto;min-height:0}
   <div id="legend" class="mono" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:11px;letter-spacing:.08em;margin-top:-4px"></div>
   <div class="trio">
    <div class="pn"><div class="lbl" id="mlbl">OMSÄTTNING</div><div class="big mono" id="mrev">–</div></div>
-   <div class="pn clk" onclick="mdOpen({t:'v'})" title="Visa affärerna"><div class="lbl" id="mprol">VINST ›</div><div class="big mono" id="mpro">–</div><div id="mshl" class="dim" style="font-size:10px;letter-spacing:.08em;margin-top:2px"></div></div>
+   <div class="pn clk" onclick="mdOpen({t:'v'})" title="Visa affärerna"><div class="lbl" id="mprol">VINST ›</div><div class="big mono" id="mpro">–</div><div id="mshl" class="dim" style="font-size:10px;letter-spacing:.08em;margin-top:2px"></div><div class="go" style="position:static;float:none;display:inline-block;margin-top:6px;border:1px solid var(--c2);padding:3px 10px">VISA AFFÄRER ›</div></div>
    <div class="pn"><div class="lbl">FÖRSÄLJNINGAR</div><div class="big mono" id="mcnt">–</div></div>
   </div>
  </section>
@@ -197,7 +197,7 @@ function render(S){SG=S;setTimeout(mdDraw,0);
  B.forEach(b=>(b.sales||[]).forEach(x=>{const o=x.q*x.p-x.paid;if(o<=0.004)return;recv+=o;const n=(x.c||'').trim()||'(utan namn)';const r=deb[n]||(deb[n]={n,o:0,due:''});r.o+=o;if(x.due&&(!r.due||x.due<r.due))r.due=x.due;if(x.due&&x.due<T)over+=o}));
  const DL=Object.values(deb).sort((p,q)=>q.o-p.o);
  $('recv').textContent=kr(recv);$('rcn').textContent=DL.length+' KUNDER';
- $('debtors').innerHTML=DL.slice(0,6).map(r=>`<div class="row clk" onclick='mdOpen({t:"c",n:${esc(JSON.stringify(r.n))}})'><span>${esc(r.n)}${r.due&&r.due<T?' <i class="neg" style="font-style:normal">●</i>':''}</span><span class="mono">${kr(r.o)}</span></div>`).join('')||'<div class="empty pos">Ingen är skyldig något</div>';
+ $('debtors').innerHTML=DL.slice(0,6).map(r=>`<div class="row clk" onclick='mdOpen({t:"c",n:${esc(JSON.stringify(r.n))}})'><span>${esc(r.n)}${r.due&&r.due<T?' <i class="neg" style="font-style:normal">●</i>':''}</span><span class="mono">${kr(r.o)} <b style="color:var(--c)">›</b></span></div>`).join('')||'<div class="empty pos">Ingen är skyldig något</div>';
  // private debts owed to the user
  const PV=(S.priv||[]).map(o=>({n:(o.who||'').trim()||'(utan namn)',l:Math.max(0,(+o.amt||0)-(o.pays||[]).reduce((a,y)=>a+(+y.a||0),0)),due:o.due||''})).filter(o=>o.l>0.004);
  const pvm={};PV.forEach(o=>{const r=pvm[o.n]||(pvm[o.n]={n:o.n,l:0,due:''});r.l+=o.l;if(o.due&&(!r.due||o.due<r.due))r.due=o.due});
