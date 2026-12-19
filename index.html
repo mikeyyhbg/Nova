@@ -607,5 +607,25 @@ const t=document.getElementById('mnavt');if(t){const b=B(V);t.textContent=b?'�
 const b=B(V);if(b){const m=$('#main');if(m&&!m.querySelector('.bk')){const k2=document.createElement('button');k2.className='bk';k2.textContent='‹ Alla produkter';k2.onclick=()=>go('prod');m.prepend(k2)}}
 }catch(e){}}})();
 draw();
+
+// ===== Betalning från dashboarden =====
+function payCust(name,amt,dt,bk,bid){const key=(name==='(utan namn)'?'':String(name||'')).trim().toLowerCase();let a=Math.round((+amt||0)*100)/100;if(!(a>0))return{ok:0,msg:'Fel belopp'};
+ const L=[];S.batches.forEach(b=>{if(bid&&b.id!==bid)return;b.sales.forEach((x,i)=>{if((x.c||'').trim().toLowerCase()===key&&x.q*x.p-x.paid>0.004)L.push({b,x})})});
+ if(!L.length)return{ok:0,msg:'Kunden är inte skyldig något'};
+ L.sort((p,q)=>((p.x.due||'9999')+p.x.d)<((q.x.due||'9999')+q.x.d)?-1:1);
+ const tot=L.reduce((s,e)=>s+e.x.q*e.x.p-e.x.paid,0);a=Math.min(a,Math.round(tot*100)/100);const d=dt||today();
+ const ob=S.payBank;if(bk!==undefined)S.payBank=bk||'';toBank(a,(name||'Kund')+' · '+(bid?L[0].b.name:'betalning'),d);if(bk!==undefined)S.payBank=ob;
+ let r=a;for(const e of L){if(r<=0)break;const x=e.x,o=x.q*x.p-x.paid,t=Math.min(r,o);if(t<=0)continue;x.paid+=t;if(x.q*x.p-x.paid<0.005)x.paid=x.q*x.p;(x.pays=x.pays||[]).push({d,a:Math.round(t*100)/100});r-=t}
+ save();draw();return{ok:1,a,left:Math.max(0,tot-a)}}
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.nova!=='pay')return;let res;try{res=payCust(d.name,d.amount,d.date,d.bank,d.bid)}catch(err){res={ok:0,msg:String(err)}}try{e.source.postMessage({nova:'paid',id:d.id,res},'*')}catch(err){}});
+
+// ===== Bekräfta innan något raderas =====
+(function(){let ARM='',AT=0;const RX=/^\s*(del|delBG|delBank|unpayG|unpayO|unpayPr)\(/;
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const oc=b.getAttribute('onclick')||'';if(!RX.test(oc))return;
+  if(ARM===oc&&Date.now()-AT<6000){ARM='';return}
+  e.preventDefault();e.stopImmediatePropagation();ARM=oc;AT=Date.now();
+  document.querySelectorAll('button[data-arm]').forEach(x=>{x.innerHTML=x.dataset.arm;x.removeAttribute('data-arm');x.style.color='';x.style.borderColor=''});
+  b.dataset.arm=b.innerHTML;b.innerHTML='⚠ Radera?';b.style.color='var(--bad)';b.style.borderColor='var(--bad)';
+  setTimeout(()=>{if(b.dataset.arm!==undefined&&ARM===oc){b.innerHTML=b.dataset.arm;b.removeAttribute('data-arm');b.style.color='';b.style.borderColor='';ARM=''}},6000)},true)})();
 </script><script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body></html>

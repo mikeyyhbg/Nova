@@ -99,6 +99,23 @@ body.app{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 body.app header{flex:0 0 auto}
 body.app #appv{position:static;flex:1 1 auto;min-height:0}
 }
+
+#mdl{position:fixed;inset:0;z-index:50;background:rgba(2,6,10,.78);display:none;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto}
+#mdl.on{display:flex}
+#mdl .box{width:min(760px,100%);background:#07121c;border:1px solid var(--c2);box-shadow:0 0 30px rgba(46,230,255,.15);padding:18px 20px;position:relative}
+#mdl h2{margin:0 0 4px;font-weight:400;letter-spacing:.3em;font-size:15px;color:var(--c)}
+#mdl .x{position:absolute;right:12px;top:10px;background:none;border:1px solid var(--ln);color:var(--tx);width:34px;height:34px;cursor:pointer;font-size:16px}
+#mdl table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+#mdl th{text-align:left;color:var(--dim);font-weight:400;letter-spacing:.1em;font-size:10px;padding:6px 6px;border-bottom:1px solid var(--ln)}
+#mdl td{padding:7px 6px;border-bottom:1px solid rgba(18,52,74,.6)}
+#mdl td.r,#mdl th.r{text-align:right}
+#mdl .grp td{color:var(--c);padding-top:14px;border-bottom:1px solid var(--ln)}
+#mdl input,#mdl select{background:#0b1b28;border:1px solid var(--ln);color:var(--tx);padding:9px 10px;font:inherit;min-width:0}
+#mdl .btn{background:var(--c);color:#02121a;border:0;padding:10px 14px;cursor:pointer;font-weight:600;letter-spacing:.08em}
+#mdl .btn2{background:none;color:var(--c);border:1px solid var(--c2);padding:9px 14px;cursor:pointer}
+#mdl .frm{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+#mdl .frm input{flex:1 1 120px}
+.clk{cursor:pointer}.clk:hover{background:rgba(46,230,255,.07)}
 </style>
 </head>
 <body>
@@ -108,10 +125,11 @@ body.app #appv{position:static;flex:1 1 auto;min-height:0}
  <div style="display:flex;align-items:center;gap:22px"><div class="status mono"><i></i><span id="st">ONLINE</span></div><div class="clock mono"><b id="clk">--:--:--</b><small id="dt"></small></div></div>
 </header>
 <div id="appv"><iframe id="appf" title="Bokföring"></iframe></div>
+<div id="mdl" onclick="if(event.target===this)mdClose()"><div class="box"><button class="x" onclick="mdClose()">✕</button><div id="mdb"></div></div></div>
 <main>
  <section class="col">
   <div class="pn"><h3>01 · PENGAR <span id="bkn"></span></h3><span class="go" onclick="openApp('mon')">ÖPPNA ›</span><div class="lbl">PÅ BANKEN</div><div class="big mono" id="bank">–</div><div id="banks" style="margin-top:8px"></div></div>
-  <div class="pn"><h3>02 · KUNDFORDRINGAR <span id="rcn"></span></h3><span class="go" onclick="openApp('debt')">SKULDER ›</span><div class="lbl">KUNDER ÄR SKYLDIGA</div><div class="big mono neg" id="recv">–</div><div id="debtors" style="margin-top:8px"></div><div id="privbox"></div></div>
+  <div class="pn"><h3>02 · KUNDFORDRINGAR <span id="rcn"></span></h3><span class="go" onclick="openApp('debt')">SKULDER ›</span><div class="lbl clk" onclick="mdOpen({t:'all'})">KUNDER ÄR SKYLDIGA ›</div><div class="big mono neg clk" id="recv" onclick="mdOpen({t:'all'})">–</div><div id="debtors" style="margin-top:8px"></div><div id="privbox"></div></div>
   <div class="pn scroll"><h3>03 · LAGER <span id="lgn"></span></h3><span class="go" onclick="openApp('lag')">ÖPPNA ›</span><div class="lbl">LAGERVÄRDE (INKÖPSPRIS)</div><div class="big mono" id="stock">–</div><div id="stocks" style="margin-top:8px"></div></div>
  </section>
  <section class="col center">
@@ -131,7 +149,7 @@ body.app #appv{position:static;flex:1 1 auto;min-height:0}
   <div id="legend" class="mono" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:11px;letter-spacing:.08em;margin-top:-4px"></div>
   <div class="trio">
    <div class="pn"><div class="lbl" id="mlbl">OMSÄTTNING</div><div class="big mono" id="mrev">–</div></div>
-   <div class="pn"><div class="lbl" id="mprol">VINST</div><div class="big mono" id="mpro">–</div><div id="mshl" class="dim" style="font-size:10px;letter-spacing:.08em;margin-top:2px"></div></div>
+   <div class="pn clk" onclick="mdOpen({t:'v'})" title="Visa affärerna"><div class="lbl" id="mprol">VINST ›</div><div class="big mono" id="mpro">–</div><div id="mshl" class="dim" style="font-size:10px;letter-spacing:.08em;margin-top:2px"></div></div>
    <div class="pn"><div class="lbl">FÖRSÄLJNINGAR</div><div class="big mono" id="mcnt">–</div></div>
   </div>
  </section>
@@ -166,7 +184,7 @@ function load(){let raw=null;try{raw=localStorage.getItem(K)}catch(e){}
 let SELD='';
 function daySet(v){SELD=v||'';last='';load()}
 function dayShift(n){const b=SELD||loc(new Date()),d=new Date(b+'T12:00');d.setDate(d.getDate()+n);const v=loc(d);daySet(v===loc(new Date())?'':v)}
-function render(S){
+function render(S){SG=S;setTimeout(mdDraw,0);
  const T=loc(new Date()),M=T.slice(0,7),B=S.batches||[];
  const lostQ=b=>(b.costs||[]).reduce((a,x)=>a+(x.lost||0),0);
  // bank
@@ -179,7 +197,7 @@ function render(S){
  B.forEach(b=>(b.sales||[]).forEach(x=>{const o=x.q*x.p-x.paid;if(o<=0.004)return;recv+=o;const n=(x.c||'').trim()||'(utan namn)';const r=deb[n]||(deb[n]={n,o:0,due:''});r.o+=o;if(x.due&&(!r.due||x.due<r.due))r.due=x.due;if(x.due&&x.due<T)over+=o}));
  const DL=Object.values(deb).sort((p,q)=>q.o-p.o);
  $('recv').textContent=kr(recv);$('rcn').textContent=DL.length+' KUNDER';
- $('debtors').innerHTML=DL.slice(0,6).map(r=>`<div class="row"><span>${esc(r.n)}${r.due&&r.due<T?' <i class="neg" style="font-style:normal">●</i>':''}</span><span class="mono">${kr(r.o)}</span></div>`).join('')||'<div class="empty pos">Ingen är skyldig något</div>';
+ $('debtors').innerHTML=DL.slice(0,6).map(r=>`<div class="row clk" onclick='mdOpen({t:"c",n:${esc(JSON.stringify(r.n))}})'><span>${esc(r.n)}${r.due&&r.due<T?' <i class="neg" style="font-style:normal">●</i>':''}</span><span class="mono">${kr(r.o)}</span></div>`).join('')||'<div class="empty pos">Ingen är skyldig något</div>';
  // private debts owed to the user
  const PV=(S.priv||[]).map(o=>({n:(o.who||'').trim()||'(utan namn)',l:Math.max(0,(+o.amt||0)-(o.pays||[]).reduce((a,y)=>a+(+y.a||0),0)),due:o.due||''})).filter(o=>o.l>0.004);
  const pvm={};PV.forEach(o=>{const r=pvm[o.n]||(pvm[o.n]={n:o.n,l:0,due:''});r.l+=o.l;if(o.due&&(!r.due||o.due<r.due))r.due=o.due});
@@ -245,6 +263,56 @@ function render(S){
 function view(v){document.body.classList.toggle('app',v==='a');$('t_d').classList.toggle('on',v==='d');$('t_a').classList.toggle('on',v==='a');
  const f=$('appf');if(v==='a'&&!f.src)f.src='index.html';if(v==='d'){last='';load()}
  try{localStorage.setItem('nova_view',v)}catch(e){}}
+
+// ===== Detaljvyer: vinst och kunder =====
+let MD=null,SG=null,PAYID=0,MDMSG='',PEND=null;
+const numP=v=>{v=String(v||'').trim().replace(/\s/g,'').replace(/kr/i,'');if(/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,'');v=v.replace(',','.');const n=parseFloat(v);return isNaN(n)?0:n};
+const myFx=b=>1-Math.min(100,Math.max(0,(b&&b.sh&&+b.sh.p)||0))/100;
+function mdOpen(m){MD=m;MDMSG='';PEND=null;$('mdl').classList.add('on');mdDraw()}
+function mdClose(){MD=null;$('mdl').classList.remove('on')}
+function custRows(S,n){const L=[];(S.batches||[]).forEach(b=>(b.sales||[]).forEach(x=>{const nm=(x.c||'').trim()||'(utan namn)';if(nm.toLowerCase()!==n.toLowerCase())return;L.push({b,x,o:x.q*x.p-x.paid})}));return L.sort((p,q)=>(q.x.d||'')<(p.x.d||'')?-1:1)}
+function mdDraw(){const S=SG;if(!MD||!S)return;const T=loc(new Date()),M=T.slice(0,7);let h='';
+ if(MD.t==='v'){const G=[];let tot=0;
+  (S.batches||[]).forEach(b=>{const mf=myFx(b),rows=[];let v=0;
+   (b.sales||[]).forEach(x=>{const d=x.d||b.date;if(!d.startsWith(M))return;const p=x.q*(x.p-b.cost)*mf;v+=p;rows.push({d,t:(x.c?esc(x.c):'–'),q:x.q,s:x.q*x.p,p})});
+   (b.costs||[]).forEach(x=>{const d=x.d||b.date;if(!d.startsWith(M)||x.lost)return;const p=-x.a*mf;v+=p;rows.push({d,t:'Kostnad: '+esc(x.t||''),q:null,s:null,p})});
+   if(rows.length){G.push({b,v,rows:rows.sort((p,q)=>p.d<q.d?1:-1)});tot+=v}});
+  const gen=(S.gen||[]).filter(x=>(x.d||'').startsWith(M));const gs=gen.reduce((a,x)=>a+(+x.a||0),0);tot-=gs;
+  G.sort((p,q)=>q.v-p.v);
+  h=`<h2>VINST · ${M}</h2><div class="dim" style="font-size:12px">Alla affärer denna månad. Delade produkter räknas med din del.</div>
+  <div class="big mono ${tot<0?'neg':'pos'}" style="font-size:30px;margin:10px 0">${kr(tot)}</div>
+  <table><tr><th>DATUM</th><th>KUND / VAD</th><th class="r">ANTAL</th><th class="r">SUMMA</th><th class="r">DIN VINST</th></tr>
+  ${G.map(g=>`<tr class="grp"><td colspan="4">${esc(g.b.name)}${g.b.sh?` <span class="dim" style="font-size:11px">· 🤝 ${g.b.sh.p} % till ${esc(g.b.sh.w||'partner')}</span>`:''}</td><td class="r mono ${g.v<0?'neg':'pos'}">${kr(g.v)}</td></tr>`+g.rows.map(r=>`<tr><td class="mono">${r.d.slice(5)}</td><td>${r.t}</td><td class="r mono">${r.q==null?'':qn(r.q)}</td><td class="r mono">${r.s==null?'':kr(r.s)}</td><td class="r mono ${r.p<0?'neg':'pos'}">${r.p<0?'−':'+'}${kr(Math.abs(r.p))}</td></tr>`).join('')).join('')}
+  ${gen.length?`<tr class="grp"><td colspan="4">Allmänna kostnader</td><td class="r mono neg">−${kr(gs)}</td></tr>`+gen.map(x=>`<tr><td class="mono">${(x.d||'').slice(5)}</td><td>${esc(x.t||'')}</td><td></td><td></td><td class="r mono neg">−${kr(x.a)}</td></tr>`).join(''):''}
+  </table>${!G.length&&!gen.length?'<div class="empty" style="margin-top:12px">Inga affärer denna månad än.</div>':''}`}
+ if(MD.t==='all'){const deb={};(S.batches||[]).forEach(b=>(b.sales||[]).forEach(x=>{const o=x.q*x.p-x.paid;if(o<=0.004)return;const n=(x.c||'').trim()||'(utan namn)';const r=deb[n]||(deb[n]={n,o:0,due:'',k:0});r.o+=o;r.k++;if(x.due&&(!r.due||x.due<r.due))r.due=x.due}));
+  const DL=Object.values(deb).sort((p,q)=>q.o-p.o),tot=DL.reduce((a,r)=>a+r.o,0);
+  h=`<h2>KUNDFORDRINGAR</h2><div class="dim" style="font-size:12px">Tryck på en kund för att se vad hen är skyldig och registrera betalning.</div>
+  <div class="big mono neg" style="font-size:30px;margin:10px 0">${kr(tot)}</div>
+  <table><tr><th>KUND</th><th class="r">AFFÄRER</th><th>FÖRFALLER</th><th class="r">SKYLDIG</th></tr>${DL.map(r=>`<tr class="clk" onclick="mdOpen({t:'c',n:${esc(JSON.stringify(r.n))}})"><td>${esc(r.n)} ›</td><td class="r mono">${r.k}</td><td class="mono ${r.due&&r.due<T?'neg':''}">${r.due||'–'}</td><td class="r mono neg">${kr(r.o)}</td></tr>`).join('')}</table>${DL.length?'':'<div class="empty pos" style="margin-top:12px">Ingen är skyldig något.</div>'}`}
+ if(MD.t==='c'){const L=custRows(S,MD.n),open=L.filter(e=>e.o>0.004),tot=open.reduce((a,e)=>a+e.o,0);
+  const P=[];L.forEach(e=>(e.x.pays||[]).forEach(y=>P.push({d:y.d,a:y.a,b:e.b})));P.sort((p,q)=>p.d<q.d?1:-1);
+  const banks=S.bank||[],cur=banks.some(x=>x.id===S.payBank)?S.payBank:'';
+  h=`<div class="dim" style="font-size:12px;cursor:pointer" onclick="mdOpen({t:'all'})">‹ ALLA KUNDER</div><h2 style="margin-top:6px">${esc(MD.n).toUpperCase()}</h2>
+  <div class="lbl">ÄR SKYLDIG</div><div class="big mono ${tot>0.004?'neg':'pos'}" style="font-size:30px;margin:4px 0 6px">${kr(tot)}</div>
+  ${open.length?(()=>{const G={};open.forEach(e=>{const g=G[e.b.id]||(G[e.b.id]={b:e.b,o:0,sum:0,paid:0,q:0,due:'',d:''});g.o+=e.o;g.sum+=e.x.q*e.x.p;g.paid+=e.x.paid;g.q+=e.x.q;if(e.x.due&&(!g.due||e.x.due<g.due))g.due=e.x.due;if(!g.d||e.x.d<g.d)g.d=e.x.d});const GL=Object.values(G);
+  return `<div class="frm" style="border-top:0;margin-top:4px;padding-top:0;align-items:center"><span class="dim" style="font-size:12px">BETALNINGEN GÅR TILL</span><select id="cp_b" style="flex:0 1 190px">${banks.map(x=>`<option value="${x.id}"${cur===x.id?' selected':''}>${esc(x.n)}</option>`).join('')}<option value=""${cur?'':' selected'}>Ingen bank</option></select><input id="cp_d" type="date" value="${T}" style="flex:0 1 160px"></div>
+  <table><tr><th>PRODUKT</th><th class="r">ANTAL</th><th class="r">SUMMA</th><th class="r">BETALT</th><th class="r">SKYLDIG</th><th>FÖRFALLER</th><th>BETALNING</th></tr>${GL.map(g=>`<tr><td>${esc(g.b.name)}<div class="dim mono" style="font-size:11px">${g.d||''}</div></td><td class="r mono">${qn(g.q)}</td><td class="r mono">${kr(g.sum)}</td><td class="r mono pos">${kr(g.paid)}</td><td class="r mono neg">${kr(g.o)}</td><td class="mono ${g.due&&g.due<T?'neg':''}">${g.due||'–'}</td>
+  <td style="white-space:nowrap"><input id="cp_${g.b.id}" inputmode="decimal" placeholder="Belopp" style="width:100px"> <button class="btn" style="padding:8px 10px" onclick="cPay('${g.b.id}',0)">DRA AV</button> <button class="btn2" style="padding:7px 10px" onclick="cPay('${g.b.id}',1)">ALLT</button></td></tr>`).join('')}</table>
+  <div id="cp_m" class="dim" style="font-size:12px;margin-top:8px">${MDMSG||'Välj produkt och skriv vad kunden betalat för den. Det dras av direkt i produkten.'}</div>`})():(MDMSG?`<div style="margin-bottom:8px">${MDMSG}</div>`:'')+'<div class="empty pos">Kunden är inte skyldig något.</div>'}
+  ${P.length?`<div class="lbl" style="margin-top:16px">BETALNINGAR</div><table>${P.slice(0,15).map(y=>`<tr><td class="mono">${y.d}</td><td>${esc(y.b.name)}</td><td class="r mono pos">+${kr(y.a)}</td></tr>`).join('')}</table>`:''}`}
+ $('mdb').innerHTML=h}
+function cPay(bid,all){const S=SG;if(!S||!MD)return;const L=custRows(S,MD.n).filter(e=>e.o>0.004&&e.b.id===bid),tot=L.reduce((a,e)=>a+e.o,0);const a=all?tot:numP($('cp_'+bid).value);const m=$('cp_m');
+ if(!(a>0)){m.innerHTML='<span class="neg">Skriv ett belopp.</span>';return}
+ const bkS=$('cp_b'),bn=bkS.value?bkS.options[bkS.selectedIndex].text:'ingen bank',pn=(S.batches.find(x=>x.id===bid)||{}).name||'';
+ PEND={nova:'pay',name:MD.n,bid,amount:Math.min(a,tot),date:$('cp_d').value,bank:bkS.value};
+ MDMSG=`<div style="border:1px solid var(--warn);padding:10px 12px;color:var(--tx)">Dra av <b class="mono">${kr(PEND.amount)}</b> från <b>${esc(pn)}</b> för <b>${esc(MD.n)}</b> → ${esc(bn)}, ${esc(PEND.date)}?<div style="margin-top:8px;display:flex;gap:8px"><button class="btn" onclick="cGo()">BEKRÄFTA</button><button class="btn2" onclick="PEND=null;MDMSG='';mdDraw()">AVBRYT</button></div></div>`;mdDraw()}
+function cGo(){if(!PEND)return;const m=$('cp_m'),f=$('appf'),msg=Object.assign({id:++PAYID},PEND);PEND=null;MDMSG='Sparar…';if(m)m.textContent='Sparar…';
+ const send=()=>{try{f.contentWindow.postMessage(msg,'*')}catch(e){m.innerHTML='<span class="neg">Kunde inte spara. Öppna BOKFÖRING en gång och försök igen.</span>'}};
+ if(!f.src){f.onload=()=>{f.onload=null;setTimeout(send,300)};f.src='index.html'}else send()}
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.nova!=='paid')return;const m=$('cp_m');if(d.res&&d.res.ok){MDMSG=`<span class="pos">✔ ${kr(d.res.a)} har dragits av.</span> ${d.res.left>0.004?'Kvar: '+kr(d.res.left):'Allt är betalt.'}`;last='';load();mdDraw();setTimeout(()=>{last='';load()},400)}else if(m)m.innerHTML='<span class="neg">'+esc((d.res&&d.res.msg)||'Något gick fel')+'</span>'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')mdClose()});
+
 function openApp(page){view('a');$('appf').src='index.html#'+page}
 document.addEventListener('keydown',e=>{if(e.altKey&&e.key==='1')view('d');if(e.altKey&&e.key==='2')view('a')});
 load();setInterval(()=>{if(!document.body.classList.contains('app'))load()},3000);
